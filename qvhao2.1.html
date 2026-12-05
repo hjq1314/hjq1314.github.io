@@ -1,0 +1,937 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>工程文件编号取号工具</title>
+<style>
+    :root {
+        --primary: #2563eb;
+        --primary-hover: #1d4ed8;
+        --bg-1: #eef2ff;
+        --bg-2: #f5f7fb;
+        --card: #ffffff;
+        --border: #e2e8f0;
+        --text: #1f2937;
+        --text-sub: #64748b;
+        --text-tip: #94a3b8;
+        --radius: 14px;
+        --shadow: 0 10px 30px rgba(37, 99, 235, 0.10);
+    }
+    * { box-sizing: border-box; margin: 0; padding: 0; }
+    body {
+        font-family: "Microsoft YaHei", -apple-system, BlinkMacSystemFont, "Segoe UI", sans-serif;
+        background: linear-gradient(135deg, var(--bg-1) 0%, var(--bg-2) 100%);
+        min-height: 100vh;
+        padding: 36px 20px;
+        color: var(--text);
+    }
+    .container {
+        max-width: 760px;
+        margin: 0 auto;
+        background: var(--card);
+        border-radius: var(--radius);
+        box-shadow: var(--shadow);
+        padding: 36px 34px;
+        border: 1px solid rgba(255,255,255,0.7);
+    }
+    .header {
+        text-align: center;
+        margin-bottom: 30px;
+    }
+    h1 {
+        font-size: 23px;
+        color: var(--text);
+        font-weight: 700;
+        letter-spacing: 0.5px;
+    }
+    .header-sub {
+        margin-top: 6px;
+        font-size: 13px;
+        color: var(--text-tip);
+    }
+    .form-group {
+        margin-bottom: 18px;
+    }
+    label {
+        display: block;
+        font-size: 14px;
+        font-weight: 600;
+        margin-bottom: 7px;
+        color: var(--text-sub);
+    }
+    select, input {
+        width: 100%;
+        height: 42px;
+        padding: 0 38px 0 14px;
+        border: 1px solid var(--border);
+        border-radius: 10px;
+        font-size: 14px;
+        outline: none;
+        transition: border-color .2s, box-shadow .2s, background .2s;
+        background: #fff;
+        color: var(--text);
+        appearance: none;
+        -webkit-appearance: none;
+        background-image: url("data:image/svg+xml;charset=UTF-8,%3csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='none' stroke='%2394a3b8' stroke-width='2.4' stroke-linecap='round' stroke-linejoin='round'%3e%3cpolyline points='6 9 12 15 18 9'%3e%3c/polyline%3e%3c/svg%3e");
+        background-repeat: no-repeat;
+        background-position: right 12px center;
+        background-size: 16px;
+    }
+    /* 纯文本输入框去掉下拉箭头 */
+    input {
+        background-image: none;
+        padding-right: 14px;
+    }
+    select:hover, input:hover {
+        border-color: #cbd5e1;
+    }
+    select:focus, input:focus {
+        border-color: var(--primary);
+        box-shadow: 0 0 0 3px rgba(37, 99, 235, 0.15);
+    }
+    .hidden { display: none; }
+    .btn-generate {
+        width: 100%;
+        height: 46px;
+        background: linear-gradient(135deg, var(--primary) 0%, #4f7df9 100%);
+        color: #fff;
+        border: none;
+        border-radius: 10px;
+        font-size: 15px;
+        font-weight: 600;
+        letter-spacing: 1px;
+        cursor: pointer;
+        margin-top: 12px;
+        transition: transform .15s, box-shadow .2s, filter .2s;
+        box-shadow: 0 6px 16px rgba(37, 99, 235, 0.28);
+    }
+    .btn-generate:hover { filter: brightness(1.05); transform: translateY(-1px); }
+    .btn-generate:active { transform: translateY(0); }
+    .result-box {
+        margin-top: 26px;
+        padding: 22px 18px;
+        background: linear-gradient(135deg, #f8fafc 0%, #eef4ff 100%);
+        border: 1px dashed #bfdbfe;
+        border-radius: var(--radius);
+        text-align: center;
+    }
+    .result-label {
+        font-size: 13px;
+        color: var(--text-sub);
+        margin-bottom: 10px;
+        letter-spacing: 0.5px;
+    }
+    .result-code {
+        font-size: 20px;
+        font-weight: 700;
+        color: #1e40af;
+        letter-spacing: 1px;
+        word-break: break-all;
+        font-family: "Consolas", "SFMono-Regular", monospace;
+        min-height: 28px;
+    }
+    .btn-copy {
+        margin-top: 14px;
+        padding: 8px 22px;
+        background: #fff;
+        border: 1px solid var(--primary);
+        color: var(--primary);
+        border-radius: 8px;
+        cursor: pointer;
+        font-size: 13px;
+        font-weight: 500;
+        transition: background .2s, color .2s;
+    }
+    .btn-copy:hover { background: var(--primary); color: #fff; }
+    .tip {
+        margin-top: 18px;
+        font-size: 12px;
+        color: var(--text-tip);
+        text-align: center;
+        line-height: 1.7;
+    }
+    .opt-group {
+        font-weight: 600;
+        color: #374151;
+        background: #f1f5f9;
+    }
+</style>
+</head>
+<body>
+<div class="container">
+    <div class="header">
+        <h1>工程文件编号取号工具</h1>
+        <div class="header-sub">选项均可在代码顶部配置区增删修改</div>
+    </div>
+
+    <!-- 第1步：选择文件类型 -->
+    <div class="form-group">
+        <label>文件类型</label>
+        <select id="fileType">
+            <option value="">请选择文件类型</option>
+        </select>
+    </div>
+
+    <!-- 单体号（下拉固定选项，配置见配置区 unitList） -->
+    <div class="form-group hidden" id="group-unit">
+        <label>单体号</label>
+        <select id="unitCode"></select>
+    </div>
+
+    <!-- 专业 / 子单位 选择 -->
+    <div class="form-group hidden" id="group-major">
+        <label>专业 / 子单位</label>
+        <select id="majorSelect"></select>
+    </div>
+
+    <!-- 检验批/工序名称 -->
+    <div class="form-group hidden" id="group-process">
+        <label>检验批名称 / 工序</label>
+        <select id="processSelect"></select>
+    </div>
+
+    <!-- 介质（管道检验批用，下拉固定选项，配置见配置区 mediumList） -->
+    <div class="form-group hidden" id="group-medium">
+        <label>介质</label>
+        <select id="medium"></select>
+    </div>
+
+    <!-- 分部（设备/仪表/管道检验批用，参照GB503508） -->
+    <div class="form-group hidden" id="group-section">
+        <label>分部（参照GB503508）</label>
+        <select id="section"></select>
+    </div>
+
+    <!-- 设备类型（静/动设备，检验批用） -->
+    <div class="form-group hidden" id="group-equip-type">
+        <label>设备类型</label>
+        <select id="equipType">
+            <option value="JSB">静设备 (JSB)</option>
+            <option value="DSB">动设备 (DSB)</option>
+        </select>
+    </div>
+
+    <!-- 流水号 -->
+    <div class="form-group hidden" id="group-serial">
+        <label>流水号</label>
+        <input type="text" id="serialNo" value="001" placeholder="如：001">
+    </div>
+
+    <button class="btn-generate" onclick="generateCode()">生成编号</button>
+
+    <div class="result-box">
+        <div class="result-label">生成的文件编号</div>
+        <div class="result-code" id="resultCode">--</div>
+        <button class="btn-copy" onclick="copyCode()">复制编号</button>
+    </div>
+
+    <div class="tip">
+        公司代码固定为 CNF；括号内为备注，不体现在编号中<br>
+        仅作编号样式展示，具体规则请以相关负责人确认为准
+    </div>
+</div>
+
+<script>
+/* =========================================================
+   【配置区 - 所有增删修改都在这里操作】
+   格式统一为：{ name: "显示名称", code: "编号编码" }
+   后续增删选项，照着现有行复制/删除即可，无需改动下方逻辑
+   ========================================================= */
+
+// 1. 公司固定前缀
+const COMPANY_CODE = "CNF";
+
+// 2. 单体号列表（示例数据，后续按实际单体增删）
+//    name：下拉框显示名称；code：实际写入编号的单体编码
+const unitList = [
+    { name: "1#生产装置", code: "TZ01" },
+    { name: "2#生产装置", code: "TZ02" },
+    { name: "储罐区", code: "CGQ" },
+    { name: "公用工程区", code: "GYGC" }
+];
+
+// 3. 介质列表（示例数据，后续按实际管道介质增删）
+//    name：下拉框显示名称；code：实际写入编号的介质编码
+const mediumList = [
+    { name: "蒸汽", code: "ZQ" },
+    { name: "循环水", code: "XHS" },
+    { name: "压缩空气", code: "YKG" },
+    { name: "生产废水", code: "SCFS" }
+];
+
+// 4. 建筑专业编码表（Sheet2 专业名称缩写统一表）
+const majorList = [
+    { name: "桩基", code: "ZJ" },
+    { name: "基础", code: "JC" },
+    { name: "主体", code: "ZT" },
+    { name: "屋面", code: "WM" },
+    { name: "装饰装修", code: "ZSZX" },
+    { name: "钢结构", code: "GJG" },
+    { name: "给排水", code: "JPS" },
+    { name: "建筑电气", code: "JZDQ" },
+    { name: "暖通", code: "NT" },
+    { name: "智能建筑", code: "ZNJZ" },
+    { name: "防腐绝热", code: "FFJR" },
+    { name: "电梯", code: "DT" },
+    { name: "建筑节能", code: "JN" }
+];
+
+// 5. 工业子单位编码表（Sheet2 子单位缩写统一表）
+const subUnitList = [
+    { name: "静设备", code: "JSB", type: "equipment" },  // 设备类，需分部
+    { name: "动设备", code: "DSB", type: "equipment" },  // 设备类，需分部
+    { name: "管道", code: "GD", type: "pipeline" },      // 管道类，需分部+介质
+    { name: "电气安装", code: "GYDQ", type: "normal" },
+    { name: "仪表安装", code: "YB", type: "instrument" }  // 仪表类，需分部
+];
+
+// 6. 完整工序/检验批编码表（Sheet3 全部工序，无遗漏）
+const processList = [
+    { name: "测量放线/地基验槽/沉降观测/主体垂直度", code: "CL" },
+    { name: "静压预制桩", code: "JYZ" },	
+    { name: "泥浆护壁桩", code: "NJHB" },		
+    { name: "成孔施工", code: "CKSG" },
+    { name: "钢筋笼制作", code: "GLZZ" },
+    { name: "钢筋笼安装", code: "GLAZ" },
+    { name: "砼灌注", code: "TGZ" },
+    { name: "桩间土开挖", code: "ZJKW" },
+    { name: "桩头破除", code: "ZTPC" },
+    { name: "桩基检测", code: "ZJJC" },
+    { name: "工程验收", code: "GCYS" },
+    { name: "土方开挖", code: "TFKW" },
+    { name: "碎石垫层", code: "SSDC" },
+    { name: "垫层浇筑", code: "DCJZ" },
+    { name: "模板安装", code: "MBAZ" },
+    { name: "钢筋加工安装", code: "GJAZ" },
+    { name: "砼浇筑", code: "TJZ" },
+    { name: "混凝土", code: "HNT" },
+    { name: "施工缝处理", code: "SGFCL" },
+    { name: "后浇带施工", code: "HJDSG" },
+    { name: "基础防腐", code: "JCFF" },
+    { name: "土方回填", code: "TFHT" },
+    { name: "设备基础施工", code: "SBJC" },
+    { name: "现浇结构外观", code: "XJJG" },
+    { name: "混凝土设备基础外管", code: "SBWG" },
+    { name: "隐蔽工程验收", code: "YBYS" },
+    { name: "施工试验", code: "SGSY" },
+    { name: "填充墙砌筑", code: "TCQ" },
+    { name: "墙体节能", code: "QTJN" },
+    { name: "找坡层施工", code: "ZPOC" },
+    { name: "找平层施工", code: "ZPIC" },
+    { name: "保温层施工", code: "BWC" },
+    { name: "防水层施工", code: "FSC" },
+    { name: "保护层施工", code: "BHC" },
+    { name: "女儿墙施工", code: "NEQ" },
+    { name: "水落口安装", code: "SLK" },
+    { name: "屋脊", code: "WJ" },
+    { name: "屋面出入口", code: "WMCR" },
+    { name: "伸出屋面管道", code: "WMGD" },
+    { name: "屋面节能", code: "WMJN" },
+    { name: "地面基层", code: "DMJC" },
+    { name: "墙面抹灰", code: "QMMH" },
+    { name: "外墙防水", code: "WQFS" },
+    { name: "外墙保温", code: "WQBW" },
+    { name: "水性涂料", code: "SXTL" },
+    { name: "溶剂涂料", code: "RJTL" },
+    { name: "面层施工", code: "MCSG" },
+    { name: "耐磨地坪", code: "NMDP" },
+    { name: "防腐地坪", code: "FFDP" },
+    { name: "门窗安装", code: "MCAZ" },
+    { name: "护栏扶手安装", code: "HLFS" },
+    { name: "门窗节能", code: "MCJN" },
+    { name: "混凝土面层", code: "TMC" },
+    { name: "构件除锈", code: "GJCX" },
+    { name: "构件组装", code: "GJZZ" },
+    { name: "预拼装", code: "YPZ" },
+    { name: "单层安装", code: "DCAZ" },
+    { name: "多层安装", code: "CCAZ" },
+    { name: "钢结构焊接", code: "GJGHJ" },
+    { name: "焊钉焊接", code: "HDHJ" },
+    { name: "普通紧固件连接", code: "PTJG" },
+    { name: "高强度螺栓连接", code: "GQLS" },
+    { name: "焊缝无损检测", code: "WSJC" },
+    { name: "防腐涂装", code: "FFTZ" },
+    { name: "防火涂料", code: "FHTL" },
+    { name: "压型金属板安装", code: "YXJB" },
+    { name: "给水管道安装", code: "GSGD" },
+    { name: "排水管道安装", code: "PSGD" },
+    { name: "室外给水安装", code: "SWGS" },
+    { name: "室外排水安装", code: "SWPS" },
+    { name: "井池安装", code: "JCAZ" },
+    { name: "消火栓安装", code: "XHS" },
+    { name: "给水配件安装", code: "GSPJ" },
+    { name: "卫生器具安装", code: "WSQJ" },
+    { name: "阀门试验记录", code: "FMSY" },
+    { name: "管道敷设", code: "GDFS" },
+    { name: "给水系统试验", code: "GSXT" },
+    { name: "排水系统试验", code: "PSXT" },
+    { name: "消火栓试射记录", code: "XHSS" },
+    { name: "井池功能性试验", code: "JCSY" },
+    { name: "导管敷设", code: "DGFS" },
+    { name: "电缆敷设", code: "DLFS" },
+    { name: "配电箱安装", code: "PDX" },
+    { name: "普通灯具安装", code: "PTDJ" },
+    { name: "专用灯具安装", code: "ZYDJ" },
+    { name: "防雷接地安装", code: "FLJD" },
+    { name: "防雷引下线", code: "FLYX" },
+    { name: "绝缘电阻测试记录", code: "JYCS" },
+    { name: "照明系统试验记录", code: "ZMSY" },
+    { name: "应急照明测试", code: "YJZM" },
+    { name: "风管配件制作", code: "FGPJ" },
+    { name: "风管系统安装", code: "FGXT" },
+    { name: "风机安装", code: "FENJ" },
+    { name: "空调机组安装", code: "KTJZ" },
+    { name: "绝热施工", code: "JRSG" },
+    { name: "系统调试", code: "XTDS" },
+    { name: "导管桥架安装", code: "DGQJ" },
+    { name: "线缆敷设", code: "XLFS" },
+    { name: "设备安装", code: "SBAZ" },
+    { name: "系统试运行", code: "XTSY" },
+    { name: "开箱检验", code: "KXJY" },
+    { name: "基础复测", code: "JCCE" },
+    { name: "垫铁安装", code: "DTAZ" },
+    { name: "设备就位", code: "SBJW" },
+    { name: "找平找正", code: "ZPZZ" },
+    { name: "立式安装", code: "LSAZ" },
+    { name: "卧式安装", code: "WSAZ" },
+    { name: "内件安装", code: "NJAZ" },
+    { name: "塔盘安装", code: "TPAZ" },
+    { name: "储罐组装", code: "CGZZ" },
+    { name: "罐底真空试验", code: "ZKSY" },
+    { name: "气密性试验", code: "QMX" },
+    { name: "充水试验", code: "CCSY" },
+    { name: "耐压试验", code: "NYSY" },
+    { name: "开孔接管检查", code: "KKJG" },
+    { name: "附件安装", code: "FUJ" },
+    { name: "安全阀校验", code: "AQFJY" },
+    { name: "清洗脱脂", code: "QXTZ" },
+    { name: "平台梯子安装", code: "PTTZ" },
+    { name: "总体试验", code: "ZTSY" },
+    { name: "机器安装", code: "JQAZ" },
+    { name: "部件装配", code: "BJZP" },
+    { name: "整机装配", code: "ZJZP" },
+    { name: "轴对中调整", code: "ZDZ" },
+    { name: "二次灌浆", code: "ECGJ" },
+    { name: "油系统清洗", code: "YXQX" },
+    { name: "泵类安装", code: "BLAZ" },
+    { name: "泵类试车", code: "BLSC" },
+    { name: "单机试运转", code: "DJSYZ" },
+    { name: "压缩机组装", code: "YSJZ" },
+    { name: "压缩机间隙检测", code: "YSJJ" },
+    { name: "单机试车", code: "DJSC" },
+    { name: "试车条件确认", code: "SCTJ" },
+    { name: "压缩机试车", code: "YSJSC" },
+    { name: "离心机试车", code: "LXJSC" },
+    { name: "起重机安装", code: "QZJ" },
+    { name: "轨道车挡安装", code: "GDCD" },
+    { name: "负荷试验", code: "FHSY" },
+    { name: "组装质量确认", code: "ZZZL" },
+    { name: "管道预制", code: "GDYZ" },
+    { name: "脱脂酸洗", code: "TZSX" },
+    { name: "管道焊接", code: "GDHJ" },
+    { name: "管道安装", code: "GDAZ" },
+    { name: "支吊架安装", code: "ZDJ" },
+    { name: "弹簧支架安装", code: "THZJ" },
+    { name: "安全附件安装", code: "AQFJ" },
+    { name: "静电接地", code: "JDJD" },
+    { name: "伴管安装", code: "BGAZ" },
+    { name: "吹扫清洗", code: "SCQX" },
+    { name: "压力试验", code: "YLSY" },
+    { name: "吹扫试验", code: "CSSY" },
+    { name: "试压包", code: "SYB" },
+    { name: "设备校验", code: "SBXY" },
+    { name: "就地指示调校", code: "ZSTJ" },
+    { name: "测温仪表检查", code: "CWYB" },
+    { name: "变送器调校", code: "BSQT" },
+    { name: "阀门调校", code: "FMTJ" },
+    { name: "节流装置检查", code: "JLZZ" },
+    { name: "保温箱安装", code: "BWX" },
+    { name: "接线箱安装", code: "JXX" },
+    { name: "现场仪表安装", code: "YBAZ" },
+    { name: "气源管吹扫", code: "QYGC" },
+    { name: "回路校线", code: "HLXX" },
+    { name: "单回路调试", code: "DHLTS" },
+    { name: "联校条件确认", code: "LXQR" },
+    { name: "报警联锁调试", code: "LSTS" },
+    { name: "DCS组态调试", code: "DCS" },
+    { name: "分析仪表校验", code: "FXYB" },
+    { name: "接地测试", code: "JDCS" },
+    { name: "系统联校", code: "XTLX" },
+    { name: "盘柜基础安装", code: "PGJC" },
+    { name: "桥架安装", code: "QJAZ" },
+    { name: "母线槽安装", code: "MCGAZ" },
+    { name: "电机检查安装", code: "DJJC" },
+    { name: "电机抽芯检查", code: "DJCX" },
+    { name: "电机试验", code: "DJSY" },
+    { name: "互感器试验", code: "HGQSY" },
+    { name: "电伴热安装", code: "DBR" },
+    { name: "照明安装", code: "ZMAZ" },
+    { name: "UPS调试", code: "UPS" },
+    { name: "二次回路校验", code: "ECHL" },
+    { name: "电源切换试验", code: "DYQH" },
+    { name: "表面处理", code: "BMCL" },
+    { name: "设备防腐", code: "SBFF" },
+    { name: "管道防腐", code: "GDFF" },
+    { name: "设备保温", code: "SBBW" },
+    { name: "管道保温", code: "GDBW" },
+    { name: "设备保冷", code: "SBBL" },
+    { name: "管道保冷", code: "GDBL" },
+    { name: "单机试车验证", code: "DJYZ" },
+    { name: "接地电阻测试", code: "JDDZ" },
+    { name: "联动空载试车", code: "LDKZ" },
+    { name: "联动负荷试车", code: "LDFH" }
+];
+
+// 7. 全部文件类型配置（Sheet2 其他文件名称 + 核心业务文件）
+// type字段说明：
+// - "serial_only": 仅需流水号，格式 CNF-编码-流水号
+// - "with_major": 需要专业/子单位，格式 CNF-编码-专业-流水号
+// - "inspection": 检验批大类（特殊逻辑，单独处理）
+// - "pouring": 浇筑令（特殊格式）
+// - "conceal": 隐蔽验收（特殊格式）
+// - "cl_common": 材料报验共用
+// - "cl_concrete": 材料报验混凝土
+// - "fa_common": 方案共用
+// - "fa_dept": 方案分专业
+const fileTypeList = [
+    { group: "—— 报验类 ——" },
+    { name: "材料报验（共用）", code: "CL", type: "cl_common" },
+    { name: "材料报验（混凝土专用）", code: "CL", type: "cl_concrete" },
+
+    { group: "—— 方案类 ——" },
+    { name: "施工方案（共用）", code: "FA", type: "fa_common" },
+    { name: "施工方案（分专业/子单位）", code: "FA", type: "fa_dept" },
+    { name: "临设方案", code: "FA", type: "serial_only" },
+    { name: "工艺焊接评定", code: "FA", type: "serial_only" },
+    { name: "作业指导书", code: "ZYZDS", type: "serial_only" },
+    { name: "作业计划书", code: "ZYJHS", type: "serial_only" },
+    { name: "应急预案", code: "YJYA", type: "serial_only" },
+    { name: "创优计划", code: "CYJH", type: "serial_only" },
+    { name: "实施计划", code: "SSJH", type: "serial_only" },
+    { name: "质量计划", code: "FA", type: "serial_only" },
+    { name: "进度计划", code: "JDJH", type: "serial_only" },
+
+    { group: "—— 验收记录类 ——" },
+    { name: "检验批（建筑/管道/设备/仪表通用）", code: "", type: "inspection" },
+    { name: "隐蔽验收记录", code: "YBYS", type: "conceal" },
+    { name: "浇筑令", code: "JZL", type: "pouring" },
+    { name: "分部验收", code: "FB", type: "with_major" },
+    { name: "分项验收", code: "FX", type: "with_major" },
+    { name: "首件样板", code: "SJYB", type: "serial_only" },
+    { name: "竣工预验收", code: "JGYY", type: "serial_only" },
+    { name: "竣工验收", code: "JGYS", type: "serial_only" },
+    { name: "中间交接", code: "ZJJJ", type: "serial_only" },
+    { name: "三查四定", code: "SCSD", type: "serial_only" },
+    { name: "消防专项检测", code: "XFJC", type: "serial_only" },
+
+    { group: "—— 工程管理类 ——" },
+    { name: "工程联络单", code: "GCLL", type: "serial_only" },
+    { name: "设计变更单", code: "SJBG", type: "serial_only" },
+    { name: "材料代用单", code: "CLDY", type: "serial_only" },
+    { name: "现场签证单", code: "XCQZD", type: "serial_only" },
+    { name: "监理回复单", code: "ZL-HF", type: "serial_only" },
+    { name: "工程质量问题整改通知单", code: "ZLZG", type: "serial_only" },
+    { name: "隐患（问题）整改通知单", code: "YHGZ", type: "serial_only" },
+    { name: "文档与档案整改通知单", code: "WDZG", type: "serial_only" },
+    { name: "开工/复工报告", code: "KG/FGBG", type: "serial_only" },
+    { name: "开工令", code: "KGL", type: "serial_only" },
+    { name: "单位资质", code: "DWZZ", type: "serial_only" },
+    { name: "单位工程划分", code: "GCHF", type: "serial_only" },
+    { name: "进度款", code: "JDK", type: "serial_only" },
+    { name: "施工总结", code: "SGZJ", type: "serial_only" },
+    { name: "工程总承包总结", code: "ZBZJ", type: "serial_only" },
+    { name: "作业许可证", code: "ZYXKZ", type: "serial_only" },
+    { name: "JSA分析", code: "JSA", type: "serial_only" },
+    { name: "检查表", code: "JCB", type: "serial_only" },
+    { name: "特殊工种", code: "TSGZ", type: "serial_only" },
+    { name: "计量器具", code: "CL-JLQJ", type: "serial_only" },
+    { name: "合格焊工（工业类）", code: "HG", type: "serial_only" }
+];
+
+// 8. 分部编码表（按子单位分类，对应GB503508）
+// 格式：子单位编码: [{ name: "分部名称", code: "分部编码" }]
+const sectionList = {
+    GD: [ // 管道专业分部
+        { name: "地上工艺管道", code: "DSGY" },
+        { name: "地下工艺管道", code: "DXGY" },
+        { name: "给排水管道", code: "GPS" },
+        { name: "消防管道", code: "XF" }
+    ],
+    JSB: [ // 静设备分部
+        { name: "储罐安装", code: "CGAZ" },
+        { name: "换热器安装", code: "RQAZ" },
+        { name: "塔器安装", code: "TQAZ" },
+        { name: "工业炉安装", code: "GYLAZ" }
+    ],
+    DSB: [ // 动设备分部
+        { name: "泵类安装", code: "BLAZ" },
+        { name: "压缩机安装", code: "YSJAZ" },
+        { name: "风机安装", code: "FJAZ" },
+        { name: "起重设备安装", code: "QZAZ" }
+    ],
+    YB: [ // 仪表专业分部
+        { name: "温度仪表", code: "WD" },
+        { name: "压力仪表", code: "YL" },
+        { name: "流量仪表", code: "LL" },
+        { name: "液位仪表", code: "YW" },
+        { name: "控制系统", code: "KZXT" }
+    ]
+};
+
+/* =========================================================
+   【逻辑区 - 日常使用无需修改，新增编码只改上面配置区】
+   ========================================================= */
+
+// DOM元素
+const fileTypeEl = document.getElementById("fileType");
+const groupUnit = document.getElementById("group-unit");
+const groupMajor = document.getElementById("group-major");
+const groupProcess = document.getElementById("group-process");
+const groupMedium = document.getElementById("group-medium");
+const groupSection = document.getElementById("group-section");
+const groupEquipType = document.getElementById("group-equip-type");
+const groupSerial = document.getElementById("group-serial");
+const majorSelect = document.getElementById("majorSelect");
+const processSelect = document.getElementById("processSelect");
+const unitSelect = document.getElementById("unitCode");
+const mediumSelect = document.getElementById("medium");
+
+// 初始化文件类型下拉框
+function initFileTypeSelect() {
+    fileTypeEl.innerHTML = '<option value="">请选择文件类型</option>';
+    fileTypeList.forEach(item => {
+        if (item.group) {
+            const optGroup = document.createElement("option");
+            optGroup.value = "";
+            optGroup.textContent = item.group;
+            optGroup.disabled = true;
+            optGroup.classList.add("opt-group");
+            fileTypeEl.appendChild(optGroup);
+        } else {
+            const opt = document.createElement("option");
+            opt.value = item.code + "|" + item.type;
+            opt.textContent = item.name + " (" + item.code + ")";
+            fileTypeEl.appendChild(opt);
+        }
+    });
+}
+
+// 填充单体号下拉框
+function fillUnitSelect() {
+    unitSelect.innerHTML = '<option value="">请选择单体号</option>';
+    unitList.forEach(item => {
+        const opt = document.createElement("option");
+        opt.value = item.code;
+        opt.textContent = item.name + " (" + item.code + ")";
+        unitSelect.appendChild(opt);
+    });
+}
+
+// 填充介质下拉框
+function fillMediumSelect() {
+    mediumSelect.innerHTML = '<option value="">请选择介质</option>';
+    mediumList.forEach(item => {
+        const opt = document.createElement("option");
+        opt.value = item.code;
+        opt.textContent = item.name + " (" + item.code + ")";
+        mediumSelect.appendChild(opt);
+    });
+}
+
+// 文件类型切换事件
+fileTypeEl.addEventListener("change", function() {
+    const value = this.value;
+    // 先全部隐藏
+    groupUnit.classList.add("hidden");
+    groupMajor.classList.add("hidden");
+    groupProcess.classList.add("hidden");
+    groupMedium.classList.add("hidden");
+    groupSection.classList.add("hidden");
+    groupEquipType.classList.add("hidden");
+    groupSerial.classList.add("hidden");
+
+    if (!value) return;
+
+    const [code, type] = value.split("|");
+
+    switch(type) {
+        // 检验批大类：整合建筑、管道、设备、仪表
+        case "inspection":
+            groupUnit.classList.remove("hidden");
+            groupMajor.classList.remove("hidden");
+            groupProcess.classList.remove("hidden");
+            groupSerial.classList.remove("hidden");
+            fillMajorSelect("all");
+            fillProcessSelect();
+            break;
+
+        case "cl_common":
+            groupMajor.classList.remove("hidden");
+            groupSerial.classList.remove("hidden");
+            fillMajorSelect("all");
+            break;
+
+        case "cl_concrete":
+            groupUnit.classList.remove("hidden");
+            groupMajor.classList.remove("hidden");
+            groupSerial.classList.remove("hidden");
+            fillMajorSelect("all");
+            break;
+
+        case "fa_common":
+            groupSerial.classList.remove("hidden");
+            break;
+
+        case "fa_dept":
+            groupMajor.classList.remove("hidden");
+            groupSerial.classList.remove("hidden");
+            fillMajorSelect("all");
+            break;
+
+        case "conceal":
+            groupUnit.classList.remove("hidden");
+            groupMajor.classList.remove("hidden");
+            groupSerial.classList.remove("hidden");
+            fillMajorSelect("major");
+            break;
+
+        case "pouring":
+            groupUnit.classList.remove("hidden");
+            groupSerial.classList.remove("hidden");
+            break;
+
+        case "with_major":
+            groupMajor.classList.remove("hidden");
+            groupSerial.classList.remove("hidden");
+            fillMajorSelect("all");
+            break;
+
+        case "serial_only":
+        default:
+            groupSerial.classList.remove("hidden");
+            break;
+    }
+});
+
+// 专业/子单位切换事件（检验批专用：动态显示介质/分部）
+majorSelect.addEventListener("change", function() {
+    const selectedCode = this.value;
+    const subUnit = subUnitList.find(s => s.code === selectedCode);
+
+    // 先隐藏所有附加字段
+    groupMedium.classList.add("hidden");
+    groupSection.classList.add("hidden");
+    groupEquipType.classList.add("hidden");
+
+    if (!subUnit) return; // 选的是建筑专业，无附加字段
+
+    switch(subUnit.type) {
+        case "pipeline": // 管道：显示分部 + 介质
+            groupSection.classList.remove("hidden");
+            groupMedium.classList.remove("hidden");
+            fillSectionSelect("GD");
+            break;
+        case "equipment": // 设备：显示设备类型 + 分部
+            groupEquipType.classList.remove("hidden");
+            groupSection.classList.remove("hidden");
+            fillSectionSelect(selectedCode);
+            break;
+        case "instrument": // 仪表：显示分部
+            groupSection.classList.remove("hidden");
+            fillSectionSelect("YB");
+            break;
+    }
+});
+
+// 填充分部下拉框
+function fillSectionSelect(subUnitCode) {
+    const selectEl = document.getElementById("section");
+    selectEl.innerHTML = '<option value="">请选择分部</option>';
+    const list = sectionList[subUnitCode] || [];
+    list.forEach(item => {
+        const opt = document.createElement("option");
+        opt.value = item.code;
+        opt.textContent = item.name + " (" + item.code + ")";
+        selectEl.appendChild(opt);
+    });
+}
+
+// 填充专业/子单位下拉
+function fillMajorSelect(scope) {
+    majorSelect.innerHTML = "";
+    if (scope === "all") {
+        // 建筑专业分组
+        const group1 = document.createElement("option");
+        group1.value = "";
+        group1.textContent = "—— 建筑专业 ——";
+        group1.disabled = true;
+        group1.classList.add("opt-group");
+        majorSelect.appendChild(group1);
+
+        majorList.forEach(item => {
+            const opt = document.createElement("option");
+            opt.value = item.code;
+            opt.textContent = item.name + " (" + item.code + ")";
+            majorSelect.appendChild(opt);
+        });
+
+        // 工业子单位分组
+        const group2 = document.createElement("option");
+        group2.value = "";
+        group2.textContent = "—— 工业子单位 ——";
+        group2.disabled = true;
+        group2.classList.add("opt-group");
+        majorSelect.appendChild(group2);
+
+        subUnitList.forEach(item => {
+            const opt = document.createElement("option");
+            opt.value = item.code;
+            opt.textContent = item.name + " (" + item.code + ")";
+            majorSelect.appendChild(opt);
+        });
+    } else {
+        majorList.forEach(item => {
+            const opt = document.createElement("option");
+            opt.value = item.code;
+            opt.textContent = item.name + " (" + item.code + ")";
+            majorSelect.appendChild(opt);
+        });
+    }
+}
+
+// 填充工序/检验批下拉
+function fillProcessSelect() {
+    processSelect.innerHTML = '<option value="">请选择检验批名称/工序</option>';
+    processList.forEach(item => {
+        const opt = document.createElement("option");
+        opt.value = item.code;
+        opt.textContent = item.name + " (" + item.code + ")";
+        processSelect.appendChild(opt);
+    });
+}
+
+// 生成编号核心函数
+function generateCode() {
+    const value = fileTypeEl.value;
+    if (!value) { alert("请先选择文件类型"); return; }
+
+    const [fileCode, type] = value.split("|");
+    const unit = unitSelect.value.trim();
+    const major = majorSelect.value;
+    const serial = document.getElementById("serialNo").value.trim() || "001";
+    const medium = mediumSelect.value.trim();
+    const section = document.getElementById("section").value.trim();
+    const process = processSelect.value;
+    const equipType = document.getElementById("equipType").value;
+
+    let code = "";
+
+    switch(type) {
+        // 检验批：根据所选专业/子单位自动匹配规则
+        case "inspection":
+            if (!unit) { alert("请选择单体号"); return; }
+            if (!major) { alert("请选择专业/子单位"); return; }
+            if (!process) { alert("请选择检验批名称/工序"); return; }
+
+            const subUnit = subUnitList.find(s => s.code === major);
+
+            // 建筑专业检验批：CNF-单体-专业-检验批缩写-流水号
+            if (!subUnit) {
+                code = `${COMPANY_CODE}-${unit}-${major}-${process}-${serial}`;
+            }
+            // 管道检验批：CNF-单体-GD-分部-介质-工序-流水号
+            else if (subUnit.type === "pipeline") {
+                if (!section) { alert("请选择分部"); return; }
+                if (!medium) { alert("请选择介质"); return; }
+                code = `${COMPANY_CODE}-${unit}-${major}-${section}-${medium}-${process}-${serial}`;
+            }
+            // 设备检验批：CNF-单体-JSB/DSB-分部-工序-流水号
+            else if (subUnit.type === "equipment") {
+                if (!section) { alert("请选择分部"); return; }
+                code = `${COMPANY_CODE}-${unit}-${equipType}-${section}-${process}-${serial}`;
+            }
+            // 仪表检验批：CNF-单体-YB-分部-工序-流水号
+            else if (subUnit.type === "instrument") {
+                if (!section) { alert("请选择分部"); return; }
+                code = `${COMPANY_CODE}-${unit}-${major}-${section}-${process}-${serial}`;
+            }
+            break;
+
+        // 材料报验共用：CNF-CL-专业/子单位-流水号
+        case "cl_common":
+            if (!major) { alert("请选择专业/子单位"); return; }
+            code = `${COMPANY_CODE}-CL-${major}-${serial}`;
+            break;
+
+        // 材料报验（混凝土）：CNF-CL-单体号-专业/子单位-流水号
+        case "cl_concrete":
+            if (!unit) { alert("请选择单体号"); return; }
+            if (!major) { alert("请选择专业/子单位"); return; }
+            code = `${COMPANY_CODE}-CL-${unit}-${major}-${serial}`;
+            break;
+
+        // 施工方案共用：CNF-FA-流水号
+        case "fa_common":
+            code = `${COMPANY_CODE}-FA-${serial}`;
+            break;
+
+        // 施工方案（分专业）：CNF-FA-专业/子单位-流水号
+        case "fa_dept":
+            if (!major) { alert("请选择专业/子单位"); return; }
+            code = `${COMPANY_CODE}-FA-${major}-${serial}`;
+            break;
+
+        // 隐蔽验收：CNF-单体号-专业-YBYS-流水号
+        case "conceal":
+            if (!unit) { alert("请选择单体号"); return; }
+            if (!major) { alert("请选择专业"); return; }
+            code = `${COMPANY_CODE}-${unit}-${major}-YBYS-${serial}`;
+            break;
+
+        // 浇筑令：CNF-单体号-JZL-流水号
+        case "pouring":
+            if (!unit) { alert("请选择单体号"); return; }
+            code = `${COMPANY_CODE}-${unit}-JZL-${serial}`;
+            break;
+
+        // 带专业的通用文件：CNF-编码-专业-流水号
+        case "with_major":
+            if (!major) { alert("请选择专业/子单位"); return; }
+            code = `${COMPANY_CODE}-${fileCode}-${major}-${serial}`;
+            break;
+
+        // 纯流水号通用文件：CNF-编码-流水号
+        case "serial_only":
+        default:
+            code = `${COMPANY_CODE}-${fileCode}-${serial}`;
+            break;
+    }
+
+    document.getElementById("resultCode").textContent = code;
+}
+
+// 复制编号
+function copyCode() {
+    const code = document.getElementById("resultCode").textContent;
+    if (code === "--") { alert("请先生成编号"); return; }
+    navigator.clipboard.writeText(code).then(() => {
+        alert("已复制到剪贴板");
+    }).catch(() => {
+        const input = document.createElement("input");
+        input.value = code;
+        document.body.appendChild(input);
+        input.select();
+        document.execCommand("copy");
+        document.body.removeChild(input);
+        alert("已复制到剪贴板");
+    });
+}
+
+// 页面初始化
+initFileTypeSelect();
+fillUnitSelect();
+fillMediumSelect();
+</script>
+</body>
+</html>
